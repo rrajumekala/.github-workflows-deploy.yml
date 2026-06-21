@@ -1,0 +1,56 @@
+name: Employee Provisioning Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      employee_name:
+        description: 'Full Name of the Employee'
+        required: true
+        type: string
+      employee_id:
+        description: 'Employee ID'
+        required: true
+        type: string
+      is_fulltime_employee:
+        description: 'Is this a full-time employee?'
+        required: true
+        type: boolean
+        default: true
+
+jobs:
+  process-employee:
+    # Directs the job to run on your GCP Windows Self-Hosted Runner
+    runs-on: [self-hosted, windows-gcp]
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Print Global Employee Info
+        run: |
+          Write-Host "Processing: ${{ github.event.inputs.employee_name }} (ID: ${{ github.event.inputs.employee_id }})"
+          Write-Host "Current Branch: ${Env:GITHUB_REF_NAME}"
+
+      # CONDITION 1: Only executes if running on the 'main' branch
+      - name: Execute Production/Main Branch Task
+        if: github.ref_name == 'main'
+        run: |
+          Write-Host "Running production-specific tasks for ${{ github.event.inputs.employee_name }}..."
+
+      # CONDITION 2: Only executes if running on the 'develop' branch
+      - name: Execute Development Branch Task
+        if: github.ref_name == 'develop'
+        run: |
+          Write-Host "Running development/testing tasks..."
+
+      # CONDITION 3: Executes only if 'is_fulltime_employee' is true (boolean check)
+      - name: Setup Full-Time Employee Benefits
+        if: github.event.inputs.is_fulltime_employee == 'true'
+        run: |
+          Write-Host "Configuring standard health insurance and 401k profiles for ID: ${{ github.event.inputs.employee_id }}."
+
+      # CONDITION 4: Executes only if 'is_fulltime_employee' is false
+      - name: Setup Contractor Access
+        if: github.event.inputs.is_fulltime_employee == 'false'
+        run: |
+          Write-Host "Setting up contractor IT access expiration limits."
